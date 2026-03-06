@@ -1,0 +1,17 @@
+{
+  "name": "占星新聞",
+  "short_name": "占星新聞",
+  "description": "毎朝AIが生成する、あなただけの星読み",
+  "start_url": "/sensei-shinbun/",
+  "display": "standalone",
+  "background_color": "#080810",
+  "theme_color": "#9b7fff",
+  "icons": [
+    {
+      "src": "assets/mascot.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

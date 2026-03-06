@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>占星新聞 — あなただけの星読み</title>
+<meta name="description" content="毎朝AIが生成する、あなただけの星読み。生年月日・MBTI・血液型をもとにパーソナライズされた占い新聞。">
+<meta property="og:title" content="占星新聞 — あなただけの星読み">
+<meta property="og:description" content="毎朝AIが生成する、あなただけの星読み。">
+<meta property="og:image" content="https://paul13131313.github.io/sensei-shinbun/ogp.png">
+<meta property="og:url" content="https://paul13131313.github.io/sensei-shinbun/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="assets/mascot.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;600;700;800&family=Noto+Serif+JP:wght@300;400;500;600&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080810;
+  --s1: #10101a;
+  --s2: #161622;
+  --s3: #1e1e2e;
+  --border: rgba(255,255,255,0.07);
+  --border-hi: rgba(255,255,255,0.14);
+  --text: #f0eeff;
+  --sub: rgba(240,238,255,0.55);
+  --muted: rgba(240,238,255,0.28);
+  --pink: #ff6eb4;
+  --violet: #9b7fff;
+  --cyan: #5df0e0;
+  --gold: #f5c842;
+  --green: #6ee7b7;
+  --pink-g: rgba(255,110,180,0.16);
+  --violet-g: rgba(155,127,255,0.16);
+  --cyan-g: rgba(93,240,224,0.12);
+  --gold-g: rgba(245,200,66,0.12);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── AURORA BACKGROUND ── */
+.aurora {
+  position: fixed; inset: 0;
+  pointer-events: none; z-index: 0; overflow: hidden;
+}
+.ab {
+  position: absolute; border-radius: 50%;
+  filter: blur(90px); opacity: 0.15;
+  animation: drift 16s ease-in-out infinite alternate;
+}
+.ab1 { width:700px;height:700px;top:-250px;left:-150px;background:var(--violet);animation-delay:0s; }
+.ab2 { width:550px;height:550px;top:35%;right:-180px;background:var(--pink);animation-delay:-6s; }
+.ab3 { width:450px;height:450px;bottom:-120px;left:25%;background:var(--cyan);animation-delay:-11s; }
+@keyframes drift {
+  from { transform: translate(0,0) scale(1); }
+  to   { transform: translate(50px,35px) scale(1.12); }
+}
+
+/* ══════════════════════════════════
+   LOADING
+══════════════════════════════════ */
+#screen-loading {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 200;
+  background: var(--bg);
+  flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 24px;
+}
+#screen-loading.active { display: flex; }
+.loading-mascot {
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.7; }
+}
+.loading-text {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 14px; color: var(--sub);
+  letter-spacing: 0.1em;
+  text-align: center; line-height: 2;
+}
+.loading-dots::after {
+  content: '';
+  animation: dots 1.5s steps(3, end) infinite;
+}
+@keyframes dots {
+  0% { content: ''; }
+  33% { content: '.'; }
+  66% { content: '..'; }
+  100% { content: '...'; }
+}
+.loading-error {
+  display: none;
+  color: var(--pink);
+  font-size: 12px;
+  text-align: center;
+  max-width: 300px;
+  line-height: 1.8;
+}
+.loading-retry {
+  display: none;
+  background: linear-gradient(135deg, var(--violet), var(--pink));
+  border: none; border-radius: 10px;
+  padding: 10px 24px; color: #fff;
+  font-size: 13px; cursor: pointer;
+}
+
+/* ══════════════════════════════════
+   ONBOARDING
+══════════════════════════════════ */
+#screen-ob {
+  position: relative; z-index: 10;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start;
+  padding: 48px 16px 80px;
+}
+
+/* ─ Logo ─ */
+.ob-logo {
+  text-align: center; margin-bottom: 40px;
+}
+.ob-logo-row {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  margin-bottom: 10px;
+}
+.ob-mascot {
+  width: 80px; height: 80px;
+  border-radius: 16px;
+  object-fit: contain;
+}
+.ob-logo-main {
+  font-family: 'DM Serif Display', serif;
+  font-size: 14px; letter-spacing: 0.35em;
+  color: var(--muted); text-transform: uppercase;
+  display: block; margin-bottom: 10px;
+}
+.ob-logo-title {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 40px; font-weight: 600;
+  letter-spacing: 0.12em;
+  background: linear-gradient(135deg, var(--violet), var(--pink), var(--cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  display: block; margin-bottom: 10px;
+}
+.ob-logo-sub {
+  font-size: 12px; color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ─ Progress ─ */
+.ob-progress {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 28px;
+}
+.ob-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--border-hi);
+  transition: all 0.3s;
+}
+.ob-dot.active {
+  background: var(--violet);
+  box-shadow: 0 0 8px var(--violet);
+  width: 20px; border-radius: 3px;
+}
+.ob-dot.done { background: var(--violet); opacity: 0.4; }
+
+/* ─ Card ─ */
+.ob-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px 24px 24px;
+  width: 100%; max-width: 460px;
+  position: relative; overflow: hidden;
+  display: none;
+}
+.ob-card.active { display: block; animation: slideIn 0.35s ease; }
+.ob-card::before {
+  content: '';
+  position: absolute; top:0; left:0; right:0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--violet), var(--pink), transparent);
+}
+@keyframes slideIn {
+  from { opacity:0; transform: translateY(16px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+.ob-step-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 10px; letter-spacing: 0.3em;
+  color: var(--violet); text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.ob-step-title {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 18px; font-weight: 600;
+  color: var(--text); margin-bottom: 6px; line-height: 1.4;
+}
+.ob-step-desc {
+  font-size: 11.5px; color: var(--sub);
+  line-height: 1.75; margin-bottom: 22px;
+}
+
+/* ─ Form Fields ─ */
+.f-group { margin-bottom: 16px; }
+.f-label {
+  font-size: 11px; color: var(--sub);
+  letter-spacing: 0.06em; display: block; margin-bottom: 6px;
+}
+.f-label em { font-style: normal; color: var(--muted); font-size: 10px; margin-left: 4px; }
+.f-input, .f-select {
+  width: 100%;
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 11px 14px;
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 13px; color: var(--text);
+  outline: none; transition: border-color 0.2s, background 0.2s;
+  appearance: none;
+}
+.f-input:focus, .f-select:focus {
+  border-color: var(--violet);
+  background: var(--s3);
+}
+.f-input::placeholder { color: var(--muted); }
+.f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.f-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+/* ─ Chip selects ─ */
+.chip-group {
+  display: flex; flex-wrap: wrap; gap: 7px;
+  margin-top: 4px;
+}
+.chip {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 6px 14px;
+  font-size: 12px; color: var(--sub);
+  cursor: pointer; transition: all 0.18s;
+  user-select: none;
+}
+.chip:hover { border-color: var(--violet); color: var(--text); }
+.chip.sel {
+  background: var(--violet-g);
+  border-color: var(--violet);
+  color: var(--violet);
+}
+.chip.sel-pink {
+  background: var(--pink-g);
+  border-color: var(--pink);
+  color: var(--pink);
+}
+
+/* ─ Privacy note ─ */
+.privacy-note {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 10.5px; color: var(--muted);
+  line-height: 1.7; margin-bottom: 20px;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.privacy-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+/* ─ Buttons ─ */
+.ob-btn-row { display: flex; gap: 10px; margin-top: 4px; }
+.btn-next {
+  flex: 1; background: linear-gradient(135deg, var(--violet), var(--pink));
+  border: none; border-radius: 12px;
+  padding: 13px; color: #fff;
+  font-family: 'Noto Serif JP', serif;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer; letter-spacing: 0.08em;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 20px rgba(155,127,255,0.3);
+}
+.btn-next:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(155,127,255,0.45); }
+.btn-next:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-back {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 13px 18px;
+  color: var(--sub); font-size: 13px;
+  cursor: pointer; transition: border-color 0.15s;
+}
+.btn-back:hover { border-color: var(--border-hi); }
+
+/* ── TRAIT SLIDER ── */
+.trait-row {
+  margin-bottom: 14px;
+}
+.trait-labels {
+  display: flex; justify-content: space-between;
+  font-size: 10px; color: var(--muted); margin-bottom: 5px;
+}
+.trait-labels span:last-child { text-align: right; }
+input[type=range] {
+  width: 100%; appearance: none;
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--violet) 50%, var(--s3) 50%);
+  outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--violet);
+  box-shadow: 0 0 8px rgba(155,127,255,0.6);
+  transition: box-shadow 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 14px rgba(155,127,255,0.8);
+}
+
+/* ══════════════════════════════════
+   NEWSPAPER SCREEN
+══════════════════════════════════ */
+#screen-paper { display:none; position:relative; z-index:10; }
+
+/* ── TOP BAR ── */
+.topbar {
+  background: rgba(8,8,16,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top:0; z-index:100;
+}
+.topbar-logo {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 18px; font-weight: 600;
+  background: linear-gradient(90deg, var(--violet), var(--pink));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; letter-spacing: 0.1em;
+}
+.topbar-meta { font-size: 10px; color: var(--muted); }
+.topbar-btn {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 5px 12px;
+  font-size: 11px; color: var(--sub);
+  cursor: pointer; transition: border-color 0.15s;
+}
+.topbar-btn:hover { border-color: var(--border-hi); color: var(--text); }
+
+/* ── HERO ── */
+.hero {
+  padding: 32px 20px 28px;
+  max-width: 640px; margin: 0 auto;
+  position: relative;
+}
+.hero-eyebrow {
+  font-family: 'Syne', sans-serif;
+  font-size: 10px; letter-spacing: 0.3em;
+  color: var(--violet); text-transform: uppercase;
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.hero-eyebrow::before {
+  content: ''; display: block;
+  width: 24px; height: 1px; background: var(--violet);
+}
+.hero-name {
+  font-family: 'DM Serif Display', serif;
+  font-size: 38px; font-weight: 400;
+  line-height: 1.15; letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+.hero-name em {
+  font-style: italic;
+  background: linear-gradient(90deg, var(--pink), var(--violet));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-lead {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 13px; color: var(--sub);
+  line-height: 2; max-width: 400px; margin-bottom: 18px;
+}
+.hero-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.hero-chip {
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 10px; color: var(--muted);
+}
+
+/* ── WEATHER BAR ── */
+.weather-bar {
+  background: var(--s1);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex; align-items: center; gap: 0;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.weather-bar::-webkit-scrollbar { display: none; }
+.w-item {
+  display: flex; align-items: center; gap: 6px;
+  white-space: nowrap; flex-shrink: 0;
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  font-size: 11px; color: var(--sub);
+}
+.w-item:first-child { padding-left: 0; }
+.w-item:last-child { border-right: none; }
+.w-icon { font-size: 15px; }
+
+/* ── BODY ── */
+.paper-body {
+  max-width: 640px; margin: 0 auto;
+  padding: 24px 16px 60px;
+}
+
+/* ── SECTION HEAD ── */
+.sec-head {
+  display: flex; align-items: baseline; gap: 10px;
+  margin: 32px 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sec-head:first-child { margin-top: 0; }
+.sec-en {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px; font-weight: 700;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  background: linear-gradient(90deg, var(--violet), var(--cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.sec-ja {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 10px; color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ── CARD ── */
+.card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px;
+  margin-bottom: 10px;
+  position: relative; overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute;
+  top:0; left:0; right:0; height: 1px;
+  opacity: 0.6;
+}
+.card-v::before { background: linear-gradient(90deg, var(--violet), transparent); }
+.card-p::before { background: linear-gradient(90deg, var(--pink), transparent); }
+.card-c::before { background: linear-gradient(90deg, var(--cyan), transparent); }
+.card-g::before { background: linear-gradient(90deg, var(--gold), transparent); }
+
+/* ── SCORE GRID ── */
+.score-desc {
+  font-size: 10px; color: var(--muted);
+  text-align: right; margin-bottom: 10px; letter-spacing: 0.05em;
+}
+.score-grid {
+  display: grid; grid-template-columns: repeat(5,1fr);
+  gap: 10px; margin-bottom: 16px; align-items: end;
+}
+.sc-item { text-align: center; }
+.sc-bar-wrap {
+  height: 64px; display: flex;
+  align-items: flex-end; justify-content: center; margin-bottom: 6px;
+}
+.sc-bar {
+  width: 28px; border-radius: 4px 4px 0 0;
+  background: var(--bar-color, var(--violet));
+  box-shadow: 0 0 10px var(--bar-glow, rgba(155,127,255,0.35));
+  min-height: 4px;
+  transition: height 0.6s ease;
+}
+.sc-num {
+  font-family: 'Syne', sans-serif;
+  font-size: 16px; font-weight: 700;
+  color: var(--text); display: block;
+  margin-bottom: 3px; line-height: 1;
+}
+.sc-name { font-size: 9px; color: var(--muted); }
+
+.lucky-row {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 8px;
+}
+.lc {
+  background: var(--s2); border-radius: 10px;
+  padding: 10px 8px; text-align: center;
+  border: 1px solid var(--border);
+}
+.lc-type {
+  font-family: 'Syne', sans-serif;
+  font-size: 8px; letter-spacing: 0.2em;
+  color: var(--muted); text-transform: uppercase;
+  display: block; margin-bottom: 4px;
+}
+.lc-val {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 12px; font-weight: 500; color: var(--text);
+}
+
+/* ── MAIN FORTUNE ── */
+.fortune-hl {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px; line-height: 1.45;
+  margin-bottom: 14px;
+  letter-spacing: -0.01em;
+}
+.fortune-body {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 13px; line-height: 2.1;
+  color: var(--sub); text-align: justify;
+}
+.fortune-body + .fortune-body { margin-top: 12px; }
+
+/* ── PERSONA BADGE ── */
+.persona-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--violet-g);
+  border: 1px solid rgba(155,127,255,0.25);
+  border-radius: 20px; padding: 4px 12px;
+  font-size: 10px; color: var(--violet);
+  font-family: 'Syne', sans-serif; letter-spacing: 0.08em;
+  margin-bottom: 14px;
+}
+
+/* ── 2 COL ── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mini-card {
+  background: var(--s1); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px;
+  position: relative; overflow: hidden;
+}
+.mini-card::before { content:'';position:absolute;top:0;left:0;right:0;height:1px;opacity:0.5; }
+.mc-p::before { background: linear-gradient(90deg,var(--pink),transparent); }
+.mc-c::before { background: linear-gradient(90deg,var(--cyan),transparent); }
+.mc-label {
+  font-family: 'Syne', sans-serif;
+  font-size: 9px; letter-spacing: 0.2em;
+  text-transform: uppercase; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 5px;
+}
+.mc-label.pink { color: var(--pink); }
+.mc-label.cyan { color: var(--cyan); }
+.mc-body {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 11.5px; line-height: 1.9; color: var(--sub);
+}
+
+/* ── WEATHER FORTUNE ── */
+.wf-row { display: flex; gap: 14px; align-items: flex-start; }
+.wf-icon { font-size: 38px; line-height: 1; flex-shrink: 0; margin-top: 3px; }
+.wf-text {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 13px; line-height: 2; color: var(--sub);
+}
+
+/* ── MBTI INSIGHT ── */
+.mbti-block {
+  background: var(--s2); border-radius: 12px;
+  padding: 14px 16px; margin-top: 12px;
+  border: 1px solid rgba(93,240,224,0.15);
+}
+.mbti-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 10px; letter-spacing: 0.2em;
+  color: var(--cyan); text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.mbti-body {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 12px; line-height: 1.9; color: var(--sub);
+}
+
+/* ── ADVICE ── */
+.advice-list { list-style: none; }
+.advice-list li {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 13px; line-height: 1.9; color: var(--sub);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.advice-list li:last-child { border-bottom: none; }
+.adv-num {
+  font-family: 'DM Serif Display', serif;
+  font-size: 22px; color: var(--violet); opacity: 0.5;
+  flex-shrink: 0; line-height: 1; width: 22px;
+}
+
+/* ── SHARE ── */
+.share-bar {
+  background: var(--s1);
+  border-top: 1px solid var(--border);
+  padding: 20px;
+}
+.share-inner { max-width: 640px; margin: 0 auto; }
+.share-title {
+  font-size: 11px; color: var(--muted);
+  text-align: center; margin-bottom: 12px;
+  letter-spacing: 0.1em;
+}
+.share-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.sh-btn {
+  border: none; border-radius: 10px;
+  padding: 11px 8px; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: transform 0.12s, opacity 0.12s;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+.sh-btn:hover { transform: translateY(-2px); opacity: 0.88; }
+.sh-x   { background: #111; color: #fff; border: 1px solid #333; }
+.sh-ln  { background: #06c755; color: #fff; }
+.sh-sv  { background: linear-gradient(135deg,var(--violet),var(--pink)); color:#fff; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(18px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.card,.mini-card,.two-col {
+  animation: fadeUp 0.45s ease both;
+}
+.card:nth-child(1){animation-delay:0.05s}
+.card:nth-child(2){animation-delay:0.12s}
+.card:nth-child(3){animation-delay:0.19s}
+.card:nth-child(4){animation-delay:0.26s}
+.card:nth-child(5){animation-delay:0.33s}
+
+@media(max-width:400px){
+  .hero-name{font-size:30px}
+  .score-grid{gap:4px}
+  .two-col{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="aurora">
+  <div class="ab ab1"></div>
+  <div class="ab ab2"></div>
+  <div class="ab ab3"></div>
+</div>
+
+<!-- ════════════════════════════
+  LOADING SCREEN
+════════════════════════════ -->
+<div id="screen-loading">
+  <img src="assets/mascot.png" alt="占星新聞マスコット" class="loading-mascot">
+  <div class="loading-text">
+    星の配置を読み取っています<span class="loading-dots"></span>
+  </div>
+  <div class="loading-error" id="loading-error"></div>
+  <button class="loading-retry" id="loading-retry" onclick="retryGenerate()">もう一度試す</button>
+</div>
+
+<!-- ════════════════════════════
+  SCREEN 1: ONBOARDING
+════════════════════════════ -->
+<div id="screen-ob">
+
+  <div class="ob-logo">
+    <span class="ob-logo-main">Oseishin Shinbun</span>
+    <div class="ob-logo-row">
+      <img src="assets/mascot.png" alt="マスコット" class="ob-mascot">
+      <span class="ob-logo-title">占星新聞</span>
+    </div>
+    <span class="ob-logo-sub">AIが読む、あなただけの星模様</span>
+  </div>
+
+  <div class="ob-progress">
+    <div class="ob-dot active" id="d0"></div>
+    <div class="ob-dot" id="d1"></div>
+    <div class="ob-dot" id="d2"></div>
+    <div class="ob-dot" id="d3"></div>
+    <div class="ob-dot" id="d4"></div>
+  </div>
+
+  <!-- STEP 0: 基本情報 -->
+  <div class="ob-card active" id="step0">
+    <div class="ob-step-label">Step 1 / 5 — Basic</div>
+    <div class="ob-step-title">まず、あなたのことを<br>教えてください</div>
+    <div class="ob-step-desc">入力した情報はすべてあなたの端末にのみ保存されます。外部には一切送信されません。</div>
+
+    <div class="f-group">
+      <label class="f-label">名前・ニックネーム</label>
+      <input class="f-input" type="text" id="i-name" placeholder="例：さくら">
+    </div>
+    <div class="f-row">
+      <div class="f-group">
+        <label class="f-label">生年月日</label>
+        <input class="f-input" type="date" id="i-bdate">
+      </div>
+      <div class="f-group">
+        <label class="f-label">出生時刻 <em>任意</em></label>
+        <input class="f-input" type="time" id="i-btime">
+      </div>
+    </div>
+    <div class="f-row">
+      <div class="f-group">
+        <label class="f-label">出生地 <em>任意</em></label>
+        <input class="f-input" type="text" id="i-bplace" placeholder="例：東京">
+      </div>
+      <div class="f-group">
+        <label class="f-label">性別・自認 <em>任意</em></label>
+        <select class="f-select" id="i-gender">
+          <option value="">選ばない</option>
+          <option value="female">女性</option>
+          <option value="male">男性</option>
+          <option value="other">その他・ノンバイナリー</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ob-btn-row">
+      <button class="btn-next" onclick="goStep(1)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- STEP 1: 場所・天気 -->
+  <div class="ob-card" id="step1">
+    <div class="ob-step-label">Step 2 / 5 — Location</div>
+    <div class="ob-step-title">今いる場所と<br>生活リズムを教えて</div>
+    <div class="ob-step-desc">お住まいのエリアと天気を組み合わせて、今日のあなたの環境に合った占いをお届けします。</div>
+
+    <div class="f-group">
+      <label class="f-label">現在お住まいのエリア</label>
+      <input class="f-input" type="text" id="i-loc" placeholder="例：渋谷・横浜・大阪・福岡">
+    </div>
+    <div class="f-row">
+      <div class="f-group">
+        <label class="f-label">起床時間帯</label>
+        <select class="f-select" id="i-wake">
+          <option value="early">早起き（〜7時）</option>
+          <option value="normal" selected>ふつう（7〜9時）</option>
+          <option value="late">ゆっくり（9時〜）</option>
+        </select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">ライフスタイル</label>
+        <select class="f-select" id="i-life">
+          <option value="office">会社員・通勤あり</option>
+          <option value="remote">在宅・リモートワーク</option>
+          <option value="freelance">フリーランス</option>
+          <option value="student">学生</option>
+          <option value="other">その他</option>
+        </select>
+      </div>
+    </div>
+    <div class="f-group">
+      <label class="f-label">今日の気持ちは？</label>
+      <div class="chip-group" id="mood-chips">
+        <div class="chip" onclick="toggleChip(this,'mood')">✨ わくわく</div>
+        <div class="chip" onclick="toggleChip(this,'mood')">😌 穏やか</div>
+        <div class="chip" onclick="toggleChip(this,'mood')">😤 やる気満々</div>
+        <div class="chip" onclick="toggleChip(this,'mood')">😞 落ちぎみ</div>
+        <div class="chip" onclick="toggleChip(this,'mood')">😴 ぼんやり</div>
+        <div class="chip" onclick="toggleChip(this,'mood')">🌀 モヤモヤ</div>
+        <div class="chip" onclick="toggleChip(this,'mood')">💪 集中したい</div>
+      </div>
+    </div>
+
+    <div class="ob-btn-row">
+      <button class="btn-back" onclick="goStep(0)">←</button>
+      <button class="btn-next" onclick="goStep(2)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: 性格・MBTI・血液型 -->
+  <div class="ob-card" id="step2">
+    <div class="ob-step-label">Step 3 / 5 — Personality</div>
+    <div class="ob-step-title">あなたの性格を<br>もう少し深く</div>
+    <div class="ob-step-desc">MBTIや血液型、あなた自身の自己分析を組み合わせることで、占いの解像度が格段に上がります。</div>
+
+    <div class="f-row">
+      <div class="f-group">
+        <label class="f-label">血液型</label>
+        <select class="f-select" id="i-blood">
+          <option value="">わからない</option>
+          <option value="A">A型</option>
+          <option value="B">B型</option>
+          <option value="O">O型</option>
+          <option value="AB">AB型</option>
+        </select>
+      </div>
+      <div class="f-group">
+        <label class="f-label">MBTI <em>わからなくてもOK</em></label>
+        <select class="f-select" id="i-mbti">
+          <option value="">わからない・なし</option>
+          <optgroup label="分析家">
+            <option value="INTJ">INTJ（建築家）</option>
+            <option value="INTP">INTP（論理学者）</option>
+            <option value="ENTJ">ENTJ（指揮官）</option>
+            <option value="ENTP">ENTP（討論者）</option>
+          </optgroup>
+          <optgroup label="外交官">
+            <option value="INFJ">INFJ（提唱者）</option>
+            <option value="INFP">INFP（仲介者）</option>
+            <option value="ENFJ">ENFJ（主人公）</option>
+            <option value="ENFP">ENFP（広報運動家）</option>
+          </optgroup>
+          <optgroup label="番人">
+            <option value="ISTJ">ISTJ（管理者）</option>
+            <option value="ISFJ">ISFJ（擁護者）</option>
+            <option value="ESTJ">ESTJ（幹部）</option>
+            <option value="ESFJ">ESFJ（領事官）</option>
+          </optgroup>
+          <optgroup label="探検家">
+            <option value="ISTP">ISTP（巨匠）</option>
+            <option value="ISFP">ISFP（冒険家）</option>
+            <option value="ESTP">ESTP（起業家）</option>
+            <option value="ESFP">ESFP（エンターテイナー）</option>
+          </optgroup>
+        </select>
+      </div>
+    </div>
+
+    <div class="f-group">
+      <label class="f-label">自分の性格に近いものを選んでください <em>複数可</em></label>
+      <div class="chip-group" id="char-chips">
+        <div class="chip" onclick="toggleChip(this,'char')">🧠 考えすぎる</div>
+        <div class="chip" onclick="toggleChip(this,'char')">💬 おしゃべり好き</div>
+        <div class="chip" onclick="toggleChip(this,'char')">🌙 夜型</div>
+        <div class="chip" onclick="toggleChip(this,'char')">☀️ 朝型</div>
+        <div class="chip" onclick="toggleChip(this,'char')">🎯 目標志向</div>
+        <div class="chip" onclick="toggleChip(this,'char')">🌊 流れに乗る</div>
+        <div class="chip" onclick="toggleChip(this,'char')">❤️ 感情豊か</div>
+        <div class="chip" onclick="toggleChip(this,'char')">📐 計画的</div>
+        <div class="chip" onclick="toggleChip(this,'char')">🎲 直感で動く</div>
+        <div class="chip" onclick="toggleChip(this,'char')">🌿 マイペース</div>
+      </div>
+    </div>
+
+    <div class="f-group" style="margin-top:4px">
+      <label class="f-label">内向き ↔ 外向き</label>
+      <div class="trait-row">
+        <div class="trait-labels"><span>一人の時間が好き</span><span>人といる時間が好き</span></div>
+        <input type="range" id="sl-ie" min="0" max="100" value="50" oninput="updateSlider(this)">
+      </div>
+      <label class="f-label" style="margin-top:10px">直感的 ↔ 論理的</label>
+      <div class="trait-row">
+        <div class="trait-labels"><span>フィーリング重視</span><span>データ・根拠重視</span></div>
+        <input type="range" id="sl-if" min="0" max="100" value="50" oninput="updateSlider(this)">
+      </div>
+    </div>
+
+    <div class="ob-btn-row">
+      <button class="btn-back" onclick="goStep(1)">←</button>
+      <button class="btn-next" onclick="goStep(3)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: 関心・テーマ -->
+  <div class="ob-card" id="step3">
+    <div class="ob-step-label">Step 4 / 5 — Themes</div>
+    <div class="ob-step-title">今、気になっていることは<br>何ですか？</div>
+    <div class="ob-step-desc">今日の占いで特に重点的に読んでほしいテーマを選んでください。</div>
+
+    <div class="f-group">
+      <label class="f-label">重点テーマ <em>いくつでも</em></label>
+      <div class="chip-group" id="theme-chips">
+        <div class="chip" onclick="toggleChip(this,'theme')">💼 仕事・キャリア</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">💕 恋愛・パートナー</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">👯 人間関係</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">💰 お金・投資</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">🌿 健康・体調</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">🎓 学び・成長</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">✨ 創作・表現</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">🏠 家族・暮らし</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">🌍 将来・人生</div>
+        <div class="chip" onclick="toggleChip(this,'theme')">🧘 心の平和</div>
+      </div>
+    </div>
+
+    <div class="f-group">
+      <label class="f-label">今悩んでいることや相談したいことがあれば <em>任意・自由記述</em></label>
+      <textarea class="f-input" id="i-concern" rows="3"
+        placeholder="例：転職を考えているがタイミングが分からない"
+        style="resize:none;line-height:1.7"></textarea>
+    </div>
+
+    <div class="f-group">
+      <label class="f-label">好きな過ごし方 <em>複数可</em></label>
+      <div class="chip-group" id="hobby-chips">
+        <div class="chip" onclick="toggleChip(this,'hobby')">📚 読書</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">🎵 音楽</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">🎨 アート・デザイン</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">🏃 運動・スポーツ</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">🍳 料理</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">✈️ 旅行</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">🎮 ゲーム</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">🌱 自然・アウトドア</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">🛍 ショッピング</div>
+        <div class="chip" onclick="toggleChip(this,'hobby')">☕ カフェ巡り</div>
+      </div>
+    </div>
+
+    <div class="ob-btn-row">
+      <button class="btn-back" onclick="goStep(2)">←</button>
+      <button class="btn-next" onclick="goStep(4)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: 確認・プライバシー -->
+  <div class="ob-card" id="step4">
+    <div class="ob-step-label">Step 5 / 5 — Ready</div>
+    <div class="ob-step-title">準備ができました ✦</div>
+    <div class="ob-step-desc">これだけの情報があれば、あなただけの星読みが生まれます。毎日少しずつ更新することで、精度がさらに上がっていきます。</div>
+
+    <div class="privacy-note">
+      <span class="privacy-icon">🔐</span>
+      <div>入力されたすべての情報は、お使いの端末（ブラウザのローカルストレージ）に保存されます。サーバーへの送信・運営側による閲覧は一切行いません。AIへの問い合わせ時は、個人を特定できない形式に変換してから使用されます。</div>
+    </div>
+
+    <div class="ob-btn-row">
+      <button class="btn-back" onclick="goStep(3)">←</button>
+      <button class="btn-next" id="btn-generate" onclick="generateHoroscope()" style="font-size:15px;padding:15px;">
+        ✦ 今日の星を読む
+      </button>
+    </div>
+  </div>
+
+</div><!-- /screen-ob -->
+
+
+<!-- ════════════════════════════
+  SCREEN 2: NEWSPAPER
+════════════════════════════ -->
+<div id="screen-paper">
+
+  <div class="topbar">
+    <div class="topbar-logo">占星新聞</div>
+    <div class="topbar-meta" id="topbar-date"></div>
+    <button class="topbar-btn" onclick="showOb()">設定を変更</button>
+  </div>
+
+  <!-- ヒーロー -->
+  <div class="hero">
+    <div class="hero-eyebrow">Today's Reading</div>
+    <div class="hero-name" id="hero-name"></div>
+    <div class="hero-lead" id="hero-lead"></div>
+    <div class="hero-chips" id="hero-chips"></div>
+  </div>
+
+  <!-- 天気バー -->
+  <div class="weather-bar" id="weather-bar"></div>
+
+  <!-- 紙面 -->
+  <div class="paper-body">
+
+    <!-- スコア -->
+    <div class="sec-head">
+      <span class="sec-en">Fortune</span>
+      <span class="sec-ja">今日の運勢</span>
+    </div>
+
+    <div class="card card-v">
+      <div class="score-desc">今日の運勢スコア（100点満点）</div>
+      <div class="score-grid" id="score-grid"></div>
+      <div class="lucky-row" id="lucky-row"></div>
+    </div>
+
+    <!-- 総合運 -->
+    <div class="card card-p" id="card-overall"></div>
+
+    <!-- 恋愛・仕事 -->
+    <div class="two-col">
+      <div class="mini-card mc-p">
+        <div class="mc-label pink">♡ 恋愛運</div>
+        <div class="mc-body" id="mc-love"></div>
+      </div>
+      <div class="mini-card mc-c">
+        <div class="mc-label cyan">◈ 仕事運</div>
+        <div class="mc-body" id="mc-work"></div>
+      </div>
+    </div>
+
+    <!-- 天気×占い -->
+    <div class="sec-head">
+      <span class="sec-en">Weather</span>
+      <span class="sec-ja">今日の空と、あなた</span>
+    </div>
+
+    <div class="card card-c">
+      <div class="wf-row">
+        <div class="wf-icon" id="wf-icon">🌤</div>
+        <div class="wf-text" id="wf-text"></div>
+      </div>
+    </div>
+
+    <!-- 地域運 -->
+    <div class="sec-head">
+      <span class="sec-en">Local</span>
+      <span class="sec-ja">あなたの街の星運</span>
+    </div>
+
+    <div class="card card-g">
+      <div class="fortune-body" id="local-fortune"></div>
+    </div>
+
+    <!-- 今日のアドバイス -->
+    <div class="sec-head">
+      <span class="sec-en">Advice</span>
+      <span class="sec-ja">今日の3つのこと</span>
+    </div>
+
+    <div class="card card-v">
+      <ul class="advice-list" id="advice-list"></ul>
+    </div>
+
+  </div><!-- /paper-body -->
+
+  <!-- シェア -->
+  <div class="share-bar">
+    <div class="share-inner">
+      <div class="share-title">✦ 今日の星読みをシェアする</div>
+      <div class="share-btns">
+        <button class="sh-btn sh-sv" onclick="shareImage()">📸 画像保存</button>
+        <button class="sh-btn sh-x" onclick="shareX()">𝕏 ポスト</button>
+        <button class="sh-btn sh-ln" onclick="shareLINE()">LINE</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /screen-paper -->
+
+<script>
+// ── 設定 ──
+const WORKER_URL = 'https://astro-horoscope.hiroshinagano0113.workers.dev/api/horoscope';
+const SITE_URL = 'https://paul13131313.github.io/sensei-shinbun/';
+
+let currentStep = 0;
+let currentData = null; // APIレスポンス保持
+
+// ── ステップナビゲーション ──
+function goStep(n) {
+  document.getElementById('step' + currentStep).classList.remove('active');
+  document.getElementById('d' + currentStep).classList.remove('active');
+  document.getElementById('d' + currentStep).classList.add('done');
+  currentStep = n;
+  document.getElementById('step' + n).classList.add('active');
+  // 戻った場合、それより後のdotからdoneを除去
+  for (let i = n; i <= 4; i++) {
+    document.getElementById('d' + i).classList.remove('done');
+  }
+  document.getElementById('d' + n).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function toggleChip(el) {
+  el.classList.toggle('sel');
+}
+
+function updateSlider(el) {
+  const pct = el.value + '%';
+  el.style.background = `linear-gradient(90deg, var(--violet) ${pct}, var(--s3) ${pct})`;
+}
+
+// ── 星座判定 ──
+function getSign(dateStr) {
+  if (!dateStr) return { sign: '', symbol: '' };
+  const d = new Date(dateStr);
+  const m = d.getMonth() + 1, day = d.getDate();
+  const signs = [
+    { sign:'やぎ座',    symbol:'♑', from:[12,22], to:[1,19]  },
+    { sign:'みずがめ座',symbol:'♒', from:[1,20],  to:[2,18]  },
+    { sign:'うお座',    symbol:'♓', from:[2,19],  to:[3,20]  },
+    { sign:'おひつじ座',symbol:'♈', from:[3,21],  to:[4,19]  },
+    { sign:'おうし座',  symbol:'♉', from:[4,20],  to:[5,20]  },
+    { sign:'ふたご座',  symbol:'♊', from:[5,21],  to:[6,21]  },
+    { sign:'かに座',    symbol:'♋', from:[6,22],  to:[7,22]  },
+    { sign:'しし座',    symbol:'♌', from:[7,23],  to:[8,22]  },
+    { sign:'おとめ座',  symbol:'♍', from:[8,23],  to:[9,22]  },
+    { sign:'てんびん座',symbol:'♎', from:[9,23],  to:[10,23] },
+    { sign:'さそり座',  symbol:'♏', from:[10,24], to:[11,22] },
+    { sign:'いて座',    symbol:'♐', from:[11,23], to:[12,21] },
+  ];
+  for (const s of signs) {
+    const [fm, fd] = s.from, [tm, td] = s.to;
+    if (fm > tm) {
+      if ((m === fm && day >= fd) || (m === tm && day <= td)) return s;
+    } else {
+      if ((m === fm && day >= fd) || (m === tm && day <= td) || (m > fm && m < tm)) return s;
+    }
+  }
+  return { sign:'やぎ座', symbol:'♑' };
+}
+
+// ── 選択チップの値を取得 ──
+function getSelectedChips(containerId) {
+  const chips = document.querySelectorAll(`#${containerId} .chip.sel`);
+  return Array.from(chips).map(c => c.textContent.trim().replace(/^.{1,2}\s/, ''));
+}
+
+// ── localStorage保存・復元 ──
+function saveToLocal() {
+  const data = {
+    name: document.getElementById('i-name').value,
+    bdate: document.getElementById('i-bdate').value,
+    btime: document.getElementById('i-btime').value,
+    bplace: document.getElementById('i-bplace').value,
+    gender: document.getElementById('i-gender').value,
+    loc: document.getElementById('i-loc').value,
+    wake: document.getElementById('i-wake').value,
+    life: document.getElementById('i-life').value,
+    blood: document.getElementById('i-blood').value,
+    mbti: document.getElementById('i-mbti').value,
+    slIe: document.getElementById('sl-ie').value,
+    slIf: document.getElementById('sl-if').value,
+    concern: document.getElementById('i-concern').value,
+  };
+  localStorage.setItem('oseishin_profile', JSON.stringify(data));
+}
+
+function loadFromLocal() {
+  const raw = localStorage.getItem('oseishin_profile');
+  if (!raw) return;
+  const data = JSON.parse(raw);
+  if (data.name)   document.getElementById('i-name').value   = data.name;
+  if (data.bdate)  document.getElementById('i-bdate').value  = data.bdate;
+  if (data.btime)  document.getElementById('i-btime').value  = data.btime;
+  if (data.bplace) document.getElementById('i-bplace').value = data.bplace;
+  if (data.gender) document.getElementById('i-gender').value = data.gender;
+  if (data.loc)    document.getElementById('i-loc').value    = data.loc;
+  if (data.wake)   document.getElementById('i-wake').value   = data.wake;
+  if (data.life)   document.getElementById('i-life').value   = data.life;
+  if (data.blood)  document.getElementById('i-blood').value  = data.blood;
+  if (data.mbti)   document.getElementById('i-mbti').value   = data.mbti;
+  if (data.slIe)   { document.getElementById('sl-ie').value = data.slIe; updateSlider(document.getElementById('sl-ie')); }
+  if (data.slIf)   { document.getElementById('sl-if').value = data.slIf; updateSlider(document.getElementById('sl-if')); }
+  if (data.concern) document.getElementById('i-concern').value = data.concern;
+}
+
+// ── 日付フォーマット ──
+function formatDateJa(dateStr) {
+  const d = new Date(dateStr || new Date());
+  const days = ['日','月','火','水','木','金','土'];
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${days[d.getDay()]}）`;
+}
+
+function getTodayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+// ── ライフスタイルマッピング ──
+function getLifestyleLabel(val) {
+  const map = {
+    office: '会社員・通勤あり', remote: '在宅・リモートワーク',
+    freelance: 'フリーランス', student: '学生', other: 'その他'
+  };
+  return map[val] || val;
+}
+
+// ── API呼び出し ──
+async function generateHoroscope() {
+  saveToLocal();
+
+  const name   = document.getElementById('i-name').value || 'あなた';
+  const bdate  = document.getElementById('i-bdate').value || '';
+  const loc    = document.getElementById('i-loc').value || '';
+  const mbti   = document.getElementById('i-mbti').value || '';
+  const blood  = document.getElementById('i-blood').value || '';
+  const life   = document.getElementById('i-life').value || '';
+  const concern = document.getElementById('i-concern').value || '';
+
+  const { sign, symbol } = getSign(bdate);
+  const signName = sign || 'おひつじ座';
+  const moods  = getSelectedChips('mood-chips');
+  const themes = getSelectedChips('theme-chips');
+
+  // ローディング表示
+  document.getElementById('screen-ob').style.display = 'none';
+  document.getElementById('screen-loading').classList.add('active');
+  document.getElementById('loading-error').style.display = 'none';
+  document.getElementById('loading-retry').style.display = 'none';
+
+  const body = {
+    sign: signName,
+    date: getTodayStr(),
+    name: name,
+    mbti: mbti,
+    blood: blood,
+    location: loc,
+    mood: moods,
+    themes: themes,
+    concern: concern,
+    lifestyle: getLifestyleLabel(life),
+  };
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 45000);
+
+    const response = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error || `API error ${response.status}`);
+    }
+
+    const data = await response.json();
+    currentData = data;
+
+    // 紙面レンダリング
+    renderPaper(data, { name, sign: signName, symbol, bdate, loc, mbti, blood });
+
+    // 画面切り替え
+    document.getElementById('screen-loading').classList.remove('active');
+    document.getElementById('screen-paper').style.display = 'block';
+    window.scrollTo(0, 0);
+
+  } catch (err) {
+    console.error('API Error:', err);
+    document.querySelector('.loading-text').style.display = 'none';
+    document.getElementById('loading-error').style.display = 'block';
+    document.getElementById('loading-error').textContent =
+      err.name === 'AbortError' ? '接続がタイムアウトしました。もう一度お試しください。' : `エラーが発生しました: ${err.message}`;
+    document.getElementById('loading-retry').style.display = 'block';
+  }
+}
+
+function retryGenerate() {
+  document.getElementById('screen-loading').classList.remove('active');
+  document.querySelector('.loading-text').style.display = 'block';
+  document.getElementById('screen-ob').style.display = 'flex';
+  currentStep = 4;
+  document.getElementById('step4').classList.add('active');
+  document.getElementById('d4').classList.add('active');
+}
+
+// ── 紙面レンダリング ──
+function renderPaper(data, profile) {
+  // トップバー日付
+  document.getElementById('topbar-date').textContent = formatDateJa() + ' 朝刊';
+
+  // ヒーロー
+  const headline = data.headline || '今日の星読み';
+  document.getElementById('hero-name').innerHTML =
+    `<em>${profile.name}</em>さん、<br>${headline}`;
+  document.getElementById('hero-lead').textContent = data.lead || '';
+
+  // ヒーローチップ
+  const chipsHtml = [];
+  if (profile.symbol && profile.sign) chipsHtml.push(`<span class="hero-chip">${profile.symbol} ${profile.sign}</span>`);
+  if (profile.mbti)  chipsHtml.push(`<span class="hero-chip">${profile.mbti}</span>`);
+  if (profile.blood) chipsHtml.push(`<span class="hero-chip">${profile.blood}型</span>`);
+  if (profile.loc)   chipsHtml.push(`<span class="hero-chip">📍 ${profile.loc}</span>`);
+  document.getElementById('hero-chips').innerHTML = chipsHtml.join('');
+
+  // 天気バー
+  const weather = data._weather;
+  const weatherBar = document.getElementById('weather-bar');
+  if (weather && profile.loc) {
+    weatherBar.innerHTML = `
+      <div class="w-item"><span class="w-icon">🌤</span>${profile.loc}　${weather.desc}</div>
+      <div class="w-item"><span class="w-icon">🌡</span>${weather.tempMax}°C / ${weather.tempMin}°C</div>
+      <div class="w-item"><span class="w-icon">💧</span>湿度${weather.humidity}%</div>
+      <div class="w-item"><span class="w-icon">🌬</span>風速${weather.windSpeed}m/s</div>
+    `;
+    weatherBar.style.display = 'flex';
+  } else {
+    weatherBar.style.display = 'none';
+  }
+
+  // スコア
+  const scores = data.scores || {};
+  const scoreConfig = [
+    { key: '総合', color: 'var(--violet)', glow: 'rgba(155,127,255,0.4)' },
+    { key: '恋愛', color: 'var(--pink)',   glow: 'rgba(255,110,180,0.4)' },
+    { key: '仕事', color: 'var(--cyan)',   glow: 'rgba(93,240,224,0.4)' },
+    { key: '金運', color: 'var(--gold)',   glow: 'rgba(245,200,66,0.4)' },
+    { key: '健康', color: 'var(--green)',  glow: 'rgba(110,231,183,0.4)' },
+  ];
+  document.getElementById('score-grid').innerHTML = scoreConfig.map(sc => {
+    const val = scores[sc.key] || 50;
+    const h = Math.round((val / 100) * 60) + 4;
+    return `<div class="sc-item">
+      <div class="sc-bar-wrap">
+        <div class="sc-bar" style="height:${h}px;--bar-color:${sc.color};--bar-glow:${sc.glow}"></div>
+      </div>
+      <span class="sc-num">${val}</span>
+      <div class="sc-name">${sc.key}</div>
+    </div>`;
+  }).join('');
+
+  // ラッキー
+  const lucky = data.lucky || {};
+  document.getElementById('lucky-row').innerHTML = `
+    <div class="lc"><span class="lc-type">Color</span><div class="lc-val">${lucky.color || '—'}</div></div>
+    <div class="lc"><span class="lc-type">Food</span><div class="lc-val">${lucky.food || '—'}</div></div>
+    <div class="lc"><span class="lc-type">Action</span><div class="lc-val">${lucky.action || '—'}</div></div>
+  `;
+
+  // 総合運カード
+  const parts = [profile.mbti, profile.blood ? profile.blood+'型' : '', profile.sign].filter(Boolean);
+  const overallParagraphs = (data.overall || '').split('\n').filter(Boolean);
+  let overallHtml = `<div class="persona-badge">✦ ${parts.join(' × ')}</div>`;
+  overallHtml += `<div class="fortune-hl">${headline}</div>`;
+  overallHtml += overallParagraphs.map(p => `<div class="fortune-body">${p}</div>`).join('');
+
+  // MBTIインサイト
+  if (profile.mbti && data.mbti_insight) {
+    overallHtml += `<div class="mbti-block">
+      <div class="mbti-title">${profile.mbti} × 今日の星読み</div>
+      <div class="mbti-body">${data.mbti_insight}</div>
+    </div>`;
+  }
+  document.getElementById('card-overall').innerHTML = overallHtml;
+
+  // 恋愛・仕事
+  document.getElementById('mc-love').textContent = data.love || '';
+  document.getElementById('mc-work').textContent = data.work || '';
+
+  // 天気×占い
+  document.getElementById('wf-text').innerHTML = (data.weather_fortune || '').replace(/\n/g, '<br>');
+
+  // 地域運
+  document.getElementById('local-fortune').innerHTML = (data.local_fortune || '').replace(/\n/g, '<br>');
+
+  // アドバイス
+  const advices = data.advice || [];
+  document.getElementById('advice-list').innerHTML = advices.map((a, i) =>
+    `<li><span class="adv-num">${i+1}</span><span>${a}</span></li>`
+  ).join('');
+}
+
+// ── 画面切り替え ──
+function showOb() {
+  document.getElementById('screen-paper').style.display = 'none';
+  document.getElementById('screen-ob').style.display = 'flex';
+  window.scrollTo(0,0);
+}
+
+// ── SNSシェア ──
+function shareX() {
+  if (!currentData) return;
+  const sign = currentData.sign || '';
+  const score = currentData.scores?.['総合'] || '';
+  const text = encodeURIComponent(`今日の${sign} ✦${score}点\n占星新聞で読む→`);
+  const url = encodeURIComponent(SITE_URL);
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank');
+}
+
+function shareLINE() {
+  const url = encodeURIComponent(SITE_URL);
+  window.open(`https://social-plugins.line.me/lineit/share?url=${url}`, '_blank');
+}
+
+async function shareImage() {
+  if (!currentData) return;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 630;
+  const ctx = canvas.getContext('2d');
+
+  // 背景
+  const grad = ctx.createLinearGradient(0, 0, 1200, 630);
+  grad.addColorStop(0, '#080810');
+  grad.addColorStop(0.5, '#10101a');
+  grad.addColorStop(1, '#080810');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // 装飾円
+  ctx.globalAlpha = 0.15;
+  ctx.fillStyle = '#9b7fff';
+  ctx.beginPath(); ctx.arc(200, 100, 300, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ff6eb4';
+  ctx.beginPath(); ctx.arc(1000, 500, 250, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // タイトル
+  ctx.fillStyle = '#f0eeff';
+  ctx.font = '600 48px "Noto Serif JP", serif';
+  ctx.fillText('占星新聞', 80, 100);
+
+  ctx.font = '14px "Syne", sans-serif';
+  ctx.fillStyle = 'rgba(240,238,255,0.4)';
+  ctx.fillText('OSEISHIN SHINBUN', 80, 130);
+
+  // 星座・スコア
+  const scores = currentData.scores || {};
+  ctx.font = '700 72px "Syne", sans-serif';
+  ctx.fillStyle = '#9b7fff';
+  ctx.fillText(`${scores['総合'] || '—'}`, 80, 250);
+  ctx.font = '24px "Noto Sans JP", sans-serif';
+  ctx.fillStyle = 'rgba(240,238,255,0.55)';
+  ctx.fillText('点 / 100', 200, 250);
+
+  ctx.font = '500 28px "Noto Serif JP", serif';
+  ctx.fillStyle = '#f0eeff';
+  ctx.fillText(currentData.sign || '', 80, 310);
+
+  // 見出し
+  ctx.font = '500 24px "Noto Serif JP", serif';
+  ctx.fillStyle = 'rgba(240,238,255,0.7)';
+  const headline = currentData.headline || '';
+  ctx.fillText(headline.slice(0, 20), 80, 370);
+  if (headline.length > 20) ctx.fillText(headline.slice(20), 80, 405);
+
+  // スコアバー
+  const scoreEntries = [
+    { label: '総合', val: scores['総合']||0, color: '#9b7fff' },
+    { label: '恋愛', val: scores['恋愛']||0, color: '#ff6eb4' },
+    { label: '仕事', val: scores['仕事']||0, color: '#5df0e0' },
+    { label: '金運', val: scores['金運']||0, color: '#f5c842' },
+    { label: '健康', val: scores['健康']||0, color: '#6ee7b7' },
+  ];
+  const barX = 700;
+  scoreEntries.forEach((s, i) => {
+    const y = 160 + i * 60;
+    ctx.font = '12px "Noto Sans JP", sans-serif';
+    ctx.fillStyle = 'rgba(240,238,255,0.4)';
+    ctx.fillText(s.label, barX, y);
+    // バー背景
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillRect(barX + 50, y - 14, 350, 18);
+    // バー
+    ctx.fillStyle = s.color;
+    ctx.fillRect(barX + 50, y - 14, (s.val / 100) * 350, 18);
+    // 数値
+    ctx.font = '700 14px "Syne", sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(s.val, barX + 50 + (s.val / 100) * 350 + 8, y);
+  });
+
+  // ラッキー
+  const lucky = currentData.lucky || {};
+  ctx.font = '13px "Noto Sans JP", sans-serif';
+  ctx.fillStyle = 'rgba(240,238,255,0.5)';
+  ctx.fillText(`COLOR: ${lucky.color || ''}　FOOD: ${lucky.food || ''}　ACTION: ${lucky.action || ''}`, 80, 480);
+
+  // URL
+  ctx.font = '12px "Syne", sans-serif';
+  ctx.fillStyle = 'rgba(240,238,255,0.25)';
+  ctx.fillText(SITE_URL, 80, 580);
+
+  // マスコット
+  try {
+    const mascotImg = new Image();
+    mascotImg.crossOrigin = 'anonymous';
+    await new Promise((resolve, reject) => {
+      mascotImg.onload = resolve;
+      mascotImg.onerror = reject;
+      mascotImg.src = 'assets/mascot.png';
+    });
+    ctx.drawImage(mascotImg, 1060, 480, 100, 100);
+  } catch (e) {
+    // マスコット読み込み失敗時はスキップ
+  }
+
+  // ダウンロード
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'oseishin-fortune.png';
+    a.click();
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+}
+
+// ── 初期化 ──
+loadFromLocal();
+document.querySelectorAll('input[type=range]').forEach(updateSlider);
+
+// Service Worker登録
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
