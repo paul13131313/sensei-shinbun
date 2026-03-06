@@ -460,34 +460,25 @@ input[type=range]::-webkit-slider-thumb:hover {
 .card-c::before { background: linear-gradient(90deg, var(--cyan), transparent); }
 .card-g::before { background: linear-gradient(90deg, var(--gold), transparent); }
 
-/* ── SCORE GRID ── */
-.score-desc {
-  font-size: 10px; color: var(--muted);
-  text-align: right; margin-bottom: 10px; letter-spacing: 0.05em;
+/* ── SCORE ROW (テキスト表示) ── */
+.score-row {
+  display: flex; justify-content: space-between;
+  gap: 6px; margin-bottom: 18px;
 }
-.score-grid {
-  display: grid; grid-template-columns: repeat(5,1fr);
-  gap: 10px; margin-bottom: 16px; align-items: end;
-}
-.sc-item { text-align: center; }
-.sc-bar-wrap {
-  height: 64px; display: flex;
-  align-items: flex-end; justify-content: center; margin-bottom: 6px;
-}
-.sc-bar {
-  width: 28px; border-radius: 4px 4px 0 0;
-  background: var(--bar-color, var(--violet));
-  box-shadow: 0 0 10px var(--bar-glow, rgba(155,127,255,0.35));
-  min-height: 4px;
-  transition: height 0.6s ease;
+.sc-item {
+  text-align: center; flex: 1;
+  padding: 8px 4px;
 }
 .sc-num {
   font-family: 'Syne', sans-serif;
-  font-size: 16px; font-weight: 700;
-  color: var(--text); display: block;
-  margin-bottom: 3px; line-height: 1;
+  font-size: 24px; font-weight: 800;
+  display: block; line-height: 1;
+  margin-bottom: 6px;
 }
-.sc-name { font-size: 9px; color: var(--muted); }
+.sc-name {
+  font-size: 9px; color: var(--muted);
+  letter-spacing: 0.05em;
+}
 
 .lucky-row {
   display: grid; grid-template-columns: repeat(3,1fr); gap: 8px;
@@ -506,6 +497,47 @@ input[type=range]::-webkit-slider-thumb:hover {
 .lc-val {
   font-family: 'Noto Serif JP', serif;
   font-size: 12px; font-weight: 500; color: var(--text);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.color-swatch {
+  display: inline-block;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.15);
+  flex-shrink: 0;
+}
+
+/* ── SECTION LEAD ── */
+.section-lead {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 11px; color: var(--violet);
+  letter-spacing: 0.04em;
+  margin-bottom: 10px; line-height: 1.7;
+  opacity: 0.8;
+}
+
+/* ── MASCOT IN PAPER ── */
+.paper-mascot-wrap {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--s2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.paper-mascot {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  object-fit: contain; flex-shrink: 0;
+}
+.mascot-comment {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 12px; line-height: 1.9;
+  color: var(--sub);
+}
+.mascot-name {
+  font-family: 'Syne', sans-serif;
+  font-size: 8px; letter-spacing: 0.15em;
+  color: var(--pink); text-transform: uppercase;
+  margin-bottom: 2px;
 }
 
 /* ── MAIN FORTUNE ── */
@@ -637,7 +669,8 @@ input[type=range]::-webkit-slider-thumb:hover {
 
 @media(max-width:400px){
   .hero-name{font-size:30px}
-  .score-grid{gap:4px}
+  .score-row{gap:2px}
+  .sc-num{font-size:20px}
   .two-col{grid-template-columns:1fr}
 }
 </style>
@@ -956,6 +989,15 @@ input[type=range]::-webkit-slider-thumb:hover {
   <!-- 紙面 -->
   <div class="paper-body">
 
+    <!-- マスコットコメント -->
+    <div class="paper-mascot-wrap" id="mascot-wrap">
+      <img src="assets/mascot.png" alt="おせいちゃん" class="paper-mascot">
+      <div>
+        <div class="mascot-name">おせいちゃん</div>
+        <div class="mascot-comment" id="mascot-comment"></div>
+      </div>
+    </div>
+
     <!-- スコア -->
     <div class="sec-head">
       <span class="sec-en">Fortune</span>
@@ -963,8 +1005,7 @@ input[type=range]::-webkit-slider-thumb:hover {
     </div>
 
     <div class="card card-v">
-      <div class="score-desc">今日の運勢スコア（100点満点）</div>
-      <div class="score-grid" id="score-grid"></div>
+      <div class="score-row" id="score-row"></div>
       <div class="lucky-row" id="lucky-row"></div>
     </div>
 
@@ -975,10 +1016,12 @@ input[type=range]::-webkit-slider-thumb:hover {
     <div class="two-col">
       <div class="mini-card mc-p">
         <div class="mc-label pink">♡ 恋愛運</div>
+        <div class="section-lead" id="love-lead"></div>
         <div class="mc-body" id="mc-love"></div>
       </div>
       <div class="mini-card mc-c">
         <div class="mc-label cyan">◈ 仕事運</div>
+        <div class="section-lead" id="work-lead"></div>
         <div class="mc-body" id="mc-work"></div>
       </div>
     </div>
@@ -990,6 +1033,7 @@ input[type=range]::-webkit-slider-thumb:hover {
     </div>
 
     <div class="card card-c">
+      <div class="section-lead" id="weather-lead"></div>
       <div class="wf-row">
         <div class="wf-icon" id="wf-icon">🌤</div>
         <div class="wf-text" id="wf-text"></div>
@@ -1003,6 +1047,7 @@ input[type=range]::-webkit-slider-thumb:hover {
     </div>
 
     <div class="card card-g">
+      <div class="section-lead" id="local-lead"></div>
       <div class="fortune-body" id="local-fortune"></div>
     </div>
 
@@ -1246,6 +1291,12 @@ function retryGenerate() {
   document.getElementById('d4').classList.add('active');
 }
 
+// ── テキスト整形（\nを<br>に変換） ──
+function formatText(text) {
+  if (!text) return '';
+  return text.replace(/\n/g, '<br>');
+}
+
 // ── 紙面レンダリング ──
 function renderPaper(data, profile) {
   // トップバー日付
@@ -1254,8 +1305,8 @@ function renderPaper(data, profile) {
   // ヒーロー
   const headline = data.headline || '今日の星読み';
   document.getElementById('hero-name').innerHTML =
-    `<em>${profile.name}</em>さん、<br>${headline}`;
-  document.getElementById('hero-lead').textContent = data.lead || '';
+    `<em>${profile.name}</em>さん、<br>${formatText(headline)}`;
+  document.getElementById('hero-lead').innerHTML = formatText(data.lead || '');
 
   // ヒーローチップ
   const chipsHtml = [];
@@ -1280,65 +1331,71 @@ function renderPaper(data, profile) {
     weatherBar.style.display = 'none';
   }
 
-  // スコア
+  // マスコットコメント
+  const mascotComment = data.mascot_comment || '';
+  document.getElementById('mascot-comment').innerHTML = formatText(mascotComment);
+
+  // スコア（テキスト表示）
   const scores = data.scores || {};
   const scoreConfig = [
-    { key: '総合', color: 'var(--violet)', glow: 'rgba(155,127,255,0.4)' },
-    { key: '恋愛', color: 'var(--pink)',   glow: 'rgba(255,110,180,0.4)' },
-    { key: '仕事', color: 'var(--cyan)',   glow: 'rgba(93,240,224,0.4)' },
-    { key: '金運', color: 'var(--gold)',   glow: 'rgba(245,200,66,0.4)' },
-    { key: '健康', color: 'var(--green)',  glow: 'rgba(110,231,183,0.4)' },
+    { key: '総合', color: 'var(--violet)' },
+    { key: '恋愛', color: 'var(--pink)' },
+    { key: '仕事', color: 'var(--cyan)' },
+    { key: '金運', color: 'var(--gold)' },
+    { key: '健康', color: 'var(--green)' },
   ];
-  document.getElementById('score-grid').innerHTML = scoreConfig.map(sc => {
+  document.getElementById('score-row').innerHTML = scoreConfig.map(sc => {
     const val = scores[sc.key] || 50;
-    const h = Math.round((val / 100) * 60) + 4;
     return `<div class="sc-item">
-      <div class="sc-bar-wrap">
-        <div class="sc-bar" style="height:${h}px;--bar-color:${sc.color};--bar-glow:${sc.glow}"></div>
-      </div>
-      <span class="sc-num">${val}</span>
+      <span class="sc-num" style="color:${sc.color}">${val}</span>
       <div class="sc-name">${sc.key}</div>
     </div>`;
   }).join('');
 
-  // ラッキー
+  // ラッキー（カラーパレット付き）
   const lucky = data.lucky || {};
+  const colorHex = lucky.color_hex || '#9b7fff';
   document.getElementById('lucky-row').innerHTML = `
-    <div class="lc"><span class="lc-type">Color</span><div class="lc-val">${lucky.color || '—'}</div></div>
+    <div class="lc"><span class="lc-type">Color</span><div class="lc-val"><span class="color-swatch" style="background:${colorHex}"></span>${lucky.color || '—'}</div></div>
     <div class="lc"><span class="lc-type">Food</span><div class="lc-val">${lucky.food || '—'}</div></div>
     <div class="lc"><span class="lc-type">Action</span><div class="lc-val">${lucky.action || '—'}</div></div>
   `;
 
   // 総合運カード
-  const parts = [profile.mbti, profile.blood ? profile.blood+'型' : '', profile.sign].filter(Boolean);
+  const profileParts = [profile.mbti, profile.blood ? profile.blood+'型' : '', profile.sign].filter(Boolean);
+  let overallHtml = `<div class="persona-badge">✦ ${profileParts.join(' × ')}</div>`;
+  if (data.overall_lead) overallHtml += `<div class="section-lead">${formatText(data.overall_lead)}</div>`;
+  overallHtml += `<div class="fortune-hl">${formatText(headline)}</div>`;
   const overallParagraphs = (data.overall || '').split('\n').filter(Boolean);
-  let overallHtml = `<div class="persona-badge">✦ ${parts.join(' × ')}</div>`;
-  overallHtml += `<div class="fortune-hl">${headline}</div>`;
   overallHtml += overallParagraphs.map(p => `<div class="fortune-body">${p}</div>`).join('');
 
   // MBTIインサイト
   if (profile.mbti && data.mbti_insight) {
     overallHtml += `<div class="mbti-block">
       <div class="mbti-title">${profile.mbti} × 今日の星読み</div>
-      <div class="mbti-body">${data.mbti_insight}</div>
+      <div class="mbti-body">${formatText(data.mbti_insight)}</div>
     </div>`;
   }
   document.getElementById('card-overall').innerHTML = overallHtml;
 
-  // 恋愛・仕事
-  document.getElementById('mc-love').textContent = data.love || '';
-  document.getElementById('mc-work').textContent = data.work || '';
+  // 恋愛・仕事（リード文付き）
+  document.getElementById('love-lead').innerHTML = formatText(data.love_lead || '');
+  document.getElementById('mc-love').innerHTML = formatText(data.love || '');
+  document.getElementById('work-lead').innerHTML = formatText(data.work_lead || '');
+  document.getElementById('mc-work').innerHTML = formatText(data.work || '');
 
-  // 天気×占い
-  document.getElementById('wf-text').innerHTML = (data.weather_fortune || '').replace(/\n/g, '<br>');
+  // 天気×占い（リード文付き）
+  document.getElementById('weather-lead').innerHTML = formatText(data.weather_lead || '');
+  document.getElementById('wf-text').innerHTML = formatText(data.weather_fortune || '');
 
-  // 地域運
-  document.getElementById('local-fortune').innerHTML = (data.local_fortune || '').replace(/\n/g, '<br>');
+  // 地域運（リード文付き）
+  document.getElementById('local-lead').innerHTML = formatText(data.local_lead || '');
+  document.getElementById('local-fortune').innerHTML = formatText(data.local_fortune || '');
 
   // アドバイス
   const advices = data.advice || [];
   document.getElementById('advice-list').innerHTML = advices.map((a, i) =>
-    `<li><span class="adv-num">${i+1}</span><span>${a}</span></li>`
+    `<li><span class="adv-num">${i+1}</span><span>${formatText(a)}</span></li>`
   ).join('');
 }
 
